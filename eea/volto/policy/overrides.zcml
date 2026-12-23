@@ -37,6 +37,13 @@
     permission="zope2.View"
     />
 
+  <!-- Complete "Initial version" for working copies of folderish content.
+       Temporary, see iterate.py -->
+  <adapter
+    factory=".iterate.EEAFolderishContentCopier"
+    for="plone.dexterity.interfaces.IDexterityContainer"
+    />
+
   <!-- Plone 6: Override ImageFieldScales to add inheritance support -->
   <configure zcml:condition="installed Products.CMFPlone.image_scales">
     <adapter factory=".image_scales.adapters.EEAImageFieldScales" />
