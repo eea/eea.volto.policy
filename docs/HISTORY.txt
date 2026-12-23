@@ -1,6 +1,13 @@
 Changelog
 =========
 
+14.4 - (2026-12-23)
+---------------------------
+* Bug fix: working copies of folderish content get a complete "Initial
+  version". Reverting a working copy to it no longer empties it and no longer
+  makes Apply fail with "Unauthorized" - refs #311249
+  [dobri1408]
+
 14.3 - (2026-10-30)
 ---------------------------
 * Change: Support composed image metadata and alt provenance in image blocks - refs #305021
