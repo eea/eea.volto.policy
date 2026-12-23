@@ -12,15 +12,14 @@ overrides.zcml, once EEA uses a plone.app.iterate release with that fix.
 """
 
 from plone.app.iterate import interfaces
-from plone.app.iterate.dexterity.copier import FolderishContentCopier
-from plone.app.iterate.dexterity.copier import update_relation_catalog
+from plone.app.iterate.dexterity.copier import (
+    FolderishContentCopier,
+    update_relation_catalog,
+)
 from plone.dexterity.interfaces import IDexterityFTI
-from plone.dexterity.utils import addContentToContainer
-from plone.dexterity.utils import createContent
-from plone.dexterity.utils import iterSchemata
+from plone.dexterity.utils import addContentToContainer, createContent, iterSchemata
 from z3c.relationfield import RelationValue
-from z3c.relationfield.schema import RelationChoice
-from z3c.relationfield.schema import RelationList
+from z3c.relationfield.schema import RelationChoice, RelationList
 from zope.annotation.interfaces import IAnnotations
 from zope.component import getUtility
 from zope.interface import alsoProvides
@@ -33,33 +32,18 @@ class EEAFolderishContentCopier(FolderishContentCopier):
     def _createWorkingCopyContent(self):
         """Create the working copy object, without adding it to a container."""
         context_portal_type = self.context.portal_type
-
-        if context_portal_type == "Plone Site":
-            portal_type = "Document"
-        else:
-            portal_type = context_portal_type
-
-        obj = createContent(portal_type, id=f"working_copy_of_{self.context.id}")
-
-        # Since the working copy of the Portal is originally a Document,
-        # we force its portal_type to "Plone Site", so that the "Plone Site"
-        # schema is used.
-        if context_portal_type == "Plone Site":
-            obj.portal_type = "Plone Site"
-
-        return obj
+        portal_type = (
+            "Document" if context_portal_type == "Plone Site" else context_portal_type
+        )
+        return createContent(portal_type, id=f"working_copy_of_{self.context.id}")
 
     def _addWorkingCopyToContainer(self, container, obj):
         """Add the working copy object created by _createWorkingCopyContent."""
-        # LRF can't be created at the portal root, and the working copy of the
-        # Portal has its portal_type forced to "Plone Site": skip the
-        # addable types check for both, like unrestricted_construct_instance.
-        check_constraints = self.context.portal_type not in ("LRF", "Plone Site")
+        check_constraints = self.context.portal_type != "LRF"
         obj = addContentToContainer(container, obj, checkConstraints=check_constraints)
 
         if self.context.portal_type == "Plone Site":
-            # Especially in Classic UI we may get a 404 NotFound on the document
-            # because it gets its layout/display from the Plone Site FTI.
+            obj.portal_type = "Plone Site"
             document_fti = getUtility(IDexterityFTI, name="Document")
             if obj.getLayout() not in document_fti.view_methods:
                 obj._setProperty("layout", document_fti.default_view or "view")
@@ -83,7 +67,7 @@ class EEAFolderishContentCopier(FolderishContentCopier):
                     continue
                 try:
                     value = field.get(schema(self.context))
-                except Exception:
+                except Exception:  # noqa: BLE001
                     value = None
 
                 if name == "effective":

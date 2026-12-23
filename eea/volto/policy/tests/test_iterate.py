@@ -1,20 +1,26 @@
 """Working copies of folderish content, see eea.volto.policy.iterate."""
 
-from eea.volto.policy.iterate import EEAFolderishContentCopier
-from eea.volto.policy.tests.base import EeaVoltoPolicyLayer
+import unittest
+
 from plone.app.iterate.browser.control import Control
-from plone.app.iterate.interfaces import ICheckinCheckoutPolicy
-from plone.app.iterate.interfaces import IObjectCopier
-from plone.app.iterate.interfaces import IWorkingCopy
-from plone.app.testing import IntegrationTesting
-from plone.app.testing import TEST_USER_ID
-from plone.app.testing import applyProfile
-from plone.app.testing import setRoles
+from plone.app.iterate.interfaces import (
+    ICheckinCheckoutPolicy,
+    IObjectCopier,
+    IWorkingCopy,
+)
+from plone.app.testing import (
+    TEST_USER_ID,
+    IntegrationTesting,
+    applyProfile,
+    logout,
+    setRoles,
+)
 from plone.dexterity.fti import DexterityFTI
 from zope.annotation.interfaces import IAnnotations
 from zope.configuration import xmlconfig
 
-import unittest
+from eea.volto.policy.iterate import EEAFolderishContentCopier
+from eea.volto.policy.tests.base import EeaVoltoPolicyLayer
 
 
 class EeaVoltoPolicyIterateLayer(EeaVoltoPolicyLayer):
@@ -97,3 +103,22 @@ class TestFolderishWorkingCopy(unittest.TestCase):
 
         baseline = ICheckinCheckoutPolicy(wc).checkin("")
         self.assertEqual(baseline.Title(), "Baseline title")
+
+    def test_plone_site_working_copy_gets_document_workflow(self):
+        self.portal.portal_workflow.setDefaultChain("simple_publication_workflow")
+        self.portal.portal_workflow.setChainForPortalTypes(("Plone Site",), ())
+
+        wc = ICheckinCheckoutPolicy(self.portal).checkout(self.portal)
+
+        self.assertEqual(wc.portal_type, "Plone Site")
+        self.assertTrue(IWorkingCopy.providedBy(wc))
+        self.assertIn("simple_publication_workflow", wc.workflow_history)
+        self.assertEqual(
+            wc.workflow_history["simple_publication_workflow"][-1]["review_state"],
+            "private",
+        )
+
+        logout()
+        self.assertFalse(
+            self.portal.portal_membership.checkPermission("View", wc),
+        )
